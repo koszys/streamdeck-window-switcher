@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Window Switcher Settings</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 12px;
+      color: #d8d8d8;
+      background: #2d2d2d;
+      padding: 10px 14px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    label {
+      width: 115px;
+      flex-shrink: 0;
+      color: #bdbdbd;
+      text-align: right;
+    }
+    select {
+      flex: 1;
+      background: #3b3b3b;
+      color: #fff;
+      border: 1px solid #4d4d4d;
+      border-radius: 3px;
+      padding: 4px 6px;
+      font-size: 12px;
+      outline: none;
+    }
+    select:focus { border-color: #3b82f6; }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      margin-left: 123px;
+      margin-top: 6px;
+      gap: 6px;
+      color: #d8d8d8;
+    }
+    input[type="checkbox"] {
+      accent-color: #3b82f6;
+      width: 14px;
+      height: 14px;
+    }
+    .hint {
+      margin-left: 123px;
+      margin-top: 4px;
+      font-size: 10px;
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+  <div class="row">
+    <label for="defaultMonitor">Default Monitor</label>
+    <select id="defaultMonitor">
+      <option value="0">All Monitors</option>
+      <option value="1">Monitor 1</option>
+      <option value="2">Monitor 2</option>
+      <option value="3">Monitor 3</option>
+      <option value="4">Monitor 4</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <label for="sortOrder">Sort Order</label>
+    <select id="sortOrder">
+      <option value="opened">Order Opened (fixed slots)</option>
+      <option value="name">App Name (A–Z)</option>
+      <option value="recent">Most Recently Focused</option>
+    </select>
+  </div>
+
+  <div class="checkbox-row">
+    <input type="checkbox" id="autoClose" />
+    <span style="cursor:pointer" id="autoCloseLabel">Close switcher after picking a window</span>
+  </div>
+  <div class="hint">
+    "Order Opened" keeps every window in a fixed slot so new windows appear at the end.
+  </div>
+
+  <script>
+    let websocket = null;
+    let uuid = null;
+    let settings = {
+      defaultMonitor: 0,
+      sortOrder: "opened",
+      autoClose: false
+    };
+
+    const monitorEl = document.getElementById("defaultMonitor");
+    const sortEl = document.getElementById("sortOrder");
+    const autoCloseEl = document.getElementById("autoClose");
+    const autoCloseLabel = document.getElementById("autoCloseLabel");
+
+    function applyToUI() {
+      monitorEl.value = String(settings.defaultMonitor ?? 0);
+      sortEl.value = settings.sortOrder || "opened";
+      autoCloseEl.checked = !!settings.autoClose;
+    }
+
+    function saveSettings() {
+      settings = {
+        defaultMonitor: Number(monitorEl.value) || 0,
+        sortOrder: sortEl.value || "opened",
+        autoClose: !!autoCloseEl.checked
+      };
+      if (websocket && websocket.readyState === 1) {
+        websocket.send(JSON.stringify({
+          event: "setSettings",
+          context: uuid,
+          payload: settings
+        }));
+      }
+    }
+
+    monitorEl.addEventListener("change", saveSettings);
+    sortEl.addEventListener("change", saveSettings);
+    autoCloseEl.addEventListener("change", saveSettings);
+    autoCloseLabel.addEventListener("click", () => {
+      autoCloseEl.checked = !autoCloseEl.checked;
+      saveSettings();
+    });
+
+    function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, inRegisterEvent, inInfo, inActionInfo) {
+      uuid = inPropertyInspectorUUID;
+      try {
+        const actionInfo = JSON.parse(inActionInfo);
+        if (actionInfo && actionInfo.payload && actionInfo.payload.settings) {
+          settings = { ...settings, ...actionInfo.payload.settings };
+          applyToUI();
+        }
+      } catch {}
+
+      websocket = new WebSocket("ws://127.0.0.1:" + inPort);
+      websocket.onopen = function () {
+        websocket.send(JSON.stringify({
+          event: inRegisterEvent,
+          uuid: inPropertyInspectorUUID
+        }));
+      };
+      websocket.onmessage = function (evt) {
+        try {
+          const msg = JSON.parse(evt.data);
+          if (msg.event === "didReceiveSettings" && msg.payload && msg.payload.settings) {
+            settings = { ...settings, ...msg.payload.settings };
+            applyToUI();
+          }
+        } catch {}
+      };
+    }
+  </script>
+</body>
+</html>

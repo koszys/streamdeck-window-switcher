@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 
 const execFileAsync = promisify(execFile);
 
+export type SortOrder = "opened" | "name" | "recent";
+
 export interface OpenWindow {
   hwnd: number;
   title: string;
@@ -23,8 +25,6 @@ export interface MonitorInfo {
 }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// At runtime, compiled bundle lives in com.koszy.window-switcher.sdPlugin/bin/plugin.js
-// The helper script is copied next to it in scripts/windows-helper.ps1
 const helperScriptPath = path.resolve(__dirname, "..", "scripts", "windows-helper.ps1");
 
 async function runHelper(args: string[]): Promise<string> {
@@ -43,6 +43,11 @@ class WindowManager {
   private windows: OpenWindow[] = [];
   private monitors: MonitorInfo[] = [];
   private selectedMonitor: number = 0; // 0 = All monitors, 1..N = specific monitor
+  private sortOrder: SortOrder = "opened";
+  private autoClose: boolean = false;
+  // Tracks first-seen order so newly opened windows always go to the end in "opened" mode
+  private seenOrder = new Map<number, number>();
+  private nextSeenId = 1;
   private listeners: Array<() => void> = [];
 
   public onChange(listener: () => void): void {
@@ -64,11 +69,51 @@ class WindowManager {
     this.emitChange();
   }
 
+  public setSortOrder(order: SortOrder): void {
+    this.sortOrder = order;
+    this.applySort();
+    this.emitChange();
+  }
+
+  public getSortOrder(): SortOrder {
+    return this.sortOrder;
+  }
+
+  public setAutoClose(enabled: boolean): void {
+    this.autoClose = enabled;
+  }
+
+  public getAutoClose(): boolean {
+    return this.autoClose;
+  }
+
   public cycleMonitor(): number {
     const count = this.monitors.length || 1;
     this.selectedMonitor = (this.selectedMonitor + 1) % (count + 1);
     this.emitChange();
     return this.selectedMonitor;
+  }
+
+  private applySort(): void {
+    if (this.sortOrder === "recent") {
+      return; // Keep raw Z-order from EnumWindows
+    }
+    if (this.sortOrder === "name") {
+      this.windows.sort((a, b) => {
+        const procCmp = (a.processName || "").localeCompare(b.processName || "");
+        if (procCmp !== 0) return procCmp;
+        const titleCmp = (a.title || "").localeCompare(b.title || "");
+        if (titleCmp !== 0) return titleCmp;
+        return a.hwnd - b.hwnd;
+      });
+      return;
+    }
+    // "opened": sort strictly by when we first saw each hwnd
+    this.windows.sort((a, b) => {
+      const orderA = this.seenOrder.get(a.hwnd) ?? Number.MAX_SAFE_INTEGER;
+      const orderB = this.seenOrder.get(b.hwnd) ?? Number.MAX_SAFE_INTEGER;
+      return orderA - orderB;
+    });
   }
 
   public getFilteredWindows(): OpenWindow[] {
@@ -96,15 +141,22 @@ class WindowManager {
 
       const parsedWins = winOut ? JSON.parse(winOut) : [];
       const rawWins: OpenWindow[] = Array.isArray(parsedWins) ? parsedWins : [parsedWins];
-      // Keep a stable order so windows don't jump around when Z-order changes on focus
-      rawWins.sort((a, b) => {
-        const procCmp = (a.processName || "").localeCompare(b.processName || "");
-        if (procCmp !== 0) return procCmp;
-        const titleCmp = (a.title || "").localeCompare(b.title || "");
-        if (titleCmp !== 0) return titleCmp;
-        return a.hwnd - b.hwnd;
-      });
+
+      // Register any newly seen windows at the end, prune closed ones
+      const currentHwnds = new Set(rawWins.map((w) => w.hwnd));
+      for (const hwnd of this.seenOrder.keys()) {
+        if (!currentHwnds.has(hwnd)) {
+          this.seenOrder.delete(hwnd);
+        }
+      }
+      for (const w of rawWins) {
+        if (!this.seenOrder.has(w.hwnd)) {
+          this.seenOrder.set(w.hwnd, this.nextSeenId++);
+        }
+      }
+
       this.windows = rawWins;
+      this.applySort();
 
       const parsedMons = monOut ? JSON.parse(monOut) : [];
       this.monitors = Array.isArray(parsedMons) ? parsedMons : [parsedMons];

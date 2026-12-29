@@ -1,18 +1,44 @@
 import streamDeck, {
   action,
+  DidReceiveSettingsEvent,
   KeyDownEvent,
   SingletonAction,
   WillAppearEvent,
+  type JsonObject,
 } from "@elgato/streamdeck";
-import { windowManager } from "../windowManager";
+import { windowManager, type SortOrder } from "../windowManager";
+
+type OpenSettings = JsonObject & {
+  defaultMonitor?: number;
+  sortOrder?: SortOrder;
+  autoClose?: boolean;
+};
 
 @action({ UUID: "com.koszy.window-switcher.open" })
-export class OpenSwitcherAction extends SingletonAction {
-  public override async onWillAppear(ev: WillAppearEvent): Promise<void> {
+export class OpenSwitcherAction extends SingletonAction<OpenSettings> {
+  private applySettings(settings: OpenSettings): void {
+    if (typeof settings.defaultMonitor === "number") {
+      windowManager.setSelectedMonitor(settings.defaultMonitor);
+    }
+    if (settings.sortOrder === "opened" || settings.sortOrder === "name" || settings.sortOrder === "recent") {
+      windowManager.setSortOrder(settings.sortOrder);
+    }
+    if (typeof settings.autoClose === "boolean") {
+      windowManager.setAutoClose(settings.autoClose);
+    }
+  }
+
+  public override async onWillAppear(ev: WillAppearEvent<OpenSettings>): Promise<void> {
+    this.applySettings(ev.payload.settings);
     await ev.action.setTitle("Windows");
   }
 
-  public override async onKeyDown(ev: KeyDownEvent): Promise<void> {
+  public override onDidReceiveSettings(ev: DidReceiveSettingsEvent<OpenSettings>): void {
+    this.applySettings(ev.payload.settings);
+  }
+
+  public override async onKeyDown(ev: KeyDownEvent<OpenSettings>): Promise<void> {
+    this.applySettings(ev.payload.settings);
     await windowManager.refresh();
     await streamDeck.profiles.switchToProfile(ev.action.device.id, "WindowSwitcher");
   }

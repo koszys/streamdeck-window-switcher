@@ -1,4 +1,4 @@
-import {
+import streamDeck, {
   action,
   KeyDownEvent,
   SingletonAction,
@@ -87,7 +87,11 @@ export class WindowSlotAction extends SingletonAction<SlotSettings> {
 
     const ok = await windowManager.focusWindow(win.hwnd);
     if (ok) {
-      await ev.action.showOk();
+      if (windowManager.getAutoClose()) {
+        await streamDeck.profiles.switchToProfile(ev.action.device.id);
+      } else {
+        await ev.action.showOk();
+      }
     } else {
       await ev.action.showAlert();
       await windowManager.refresh();

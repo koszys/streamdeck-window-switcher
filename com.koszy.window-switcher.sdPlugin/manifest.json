@@ -37,6 +37,7 @@
       "Name": "Open Window Switcher",
       "Tooltip": "Opens the Window Switcher profile showing all open apps and icons.",
       "Icon": "imgs/actions/open",
+      "PropertyInspectorPath": "ui/open-pi.html",
       "Controllers": ["Keypad"],
       "States": [
         {
