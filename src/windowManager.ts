@@ -95,7 +95,16 @@ class WindowManager {
       ]);
 
       const parsedWins = winOut ? JSON.parse(winOut) : [];
-      this.windows = Array.isArray(parsedWins) ? parsedWins : [parsedWins];
+      const rawWins: OpenWindow[] = Array.isArray(parsedWins) ? parsedWins : [parsedWins];
+      // Keep a stable order so windows don't jump around when Z-order changes on focus
+      rawWins.sort((a, b) => {
+        const procCmp = (a.processName || "").localeCompare(b.processName || "");
+        if (procCmp !== 0) return procCmp;
+        const titleCmp = (a.title || "").localeCompare(b.title || "");
+        if (titleCmp !== 0) return titleCmp;
+        return a.hwnd - b.hwnd;
+      });
+      this.windows = rawWins;
 
       const parsedMons = monOut ? JSON.parse(monOut) : [];
       this.monitors = Array.isArray(parsedMons) ? parsedMons : [parsedMons];
