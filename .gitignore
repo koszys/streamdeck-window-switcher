@@ -1,0 +1,7 @@
+node_modules/
+com.koszy.window-switcher.sdPlugin/bin/
+com.koszy.window-switcher.sdPlugin/scripts/
+com.koszy.window-switcher.sdPlugin/logs/
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,69 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "Name": "Window Switcher",
+  "Version": "1.0.0.0",
+  "Author": "koszy",
+  "Description": "Switch between open Windows apps filtered by monitor, with live app icons on Stream Deck keys.",
+  "Category": "Window Switcher",
+  "CategoryIcon": "imgs/plugin-icon",
+  "Icon": "imgs/plugin-icon",
+  "CodePath": "bin/plugin.js",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "6.5"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Nodejs": {
+    "Version": "20",
+    "Debug": "enabled"
+  },
+  "Actions": [
+    {
+      "UUID": "com.koszy.window-switcher.slot",
+      "Name": "Window Slot",
+      "Tooltip": "Shows an open window's icon and focuses it when pressed.",
+      "Icon": "imgs/actions/slot",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "imgs/actions/slot",
+          "TitleAlignment": "bottom",
+          "FontSize": "10"
+        }
+      ]
+    },
+    {
+      "UUID": "com.koszy.window-switcher.monitor",
+      "Name": "Monitor Filter",
+      "Tooltip": "Cycle which monitor's windows are shown (All, Mon 1, Mon 2, ...).",
+      "Icon": "imgs/actions/monitor",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "imgs/actions/monitor",
+          "TitleAlignment": "middle",
+          "FontSize": "12"
+        }
+      ]
+    },
+    {
+      "UUID": "com.koszy.window-switcher.refresh",
+      "Name": "Refresh Windows",
+      "Tooltip": "Immediately refresh the list of open windows and icons.",
+      "Icon": "imgs/actions/refresh",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "imgs/actions/refresh",
+          "TitleAlignment": "bottom",
+          "FontSize": "10"
+        }
+      ]
+    }
+  ]
+}
