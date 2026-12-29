@@ -104,7 +104,7 @@ function Get-IconDataUrl([string]$ExePath) {
     }
 }
 
-$screens = [System.Windows.Forms.Screen]::AllScreens
+$screens = [System.Windows.Forms.Screen]::AllScreens | Sort-Object -Property @{ Expression = { -not $_.Primary } }, DeviceName
 
 if ($Mode -eq "monitors") {
     $monList = @()
