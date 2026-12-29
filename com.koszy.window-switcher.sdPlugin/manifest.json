@@ -1,5 +1,6 @@
 {
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "com.koszy.window-switcher",
   "Name": "Window Switcher",
   "Version": "1.0.0.0",
   "Author": "koszy",
@@ -22,18 +23,56 @@
     "Version": "20",
     "Debug": "enabled"
   },
+  "Profiles": [
+    {
+      "Name": "WindowSwitcher",
+      "DeviceType": 2,
+      "Readonly": true,
+      "DontAutoSwitchWhenInstalled": true
+    }
+  ],
   "Actions": [
+    {
+      "UUID": "com.koszy.window-switcher.open",
+      "Name": "Open Window Switcher",
+      "Tooltip": "Opens the Window Switcher profile showing all open apps and icons.",
+      "Icon": "imgs/actions/open",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "imgs/actions/open",
+          "TitleAlignment": "bottom",
+          "FontSize": 10
+        }
+      ]
+    },
+    {
+      "UUID": "com.koszy.window-switcher.close",
+      "Name": "Close Switcher",
+      "Tooltip": "Closes the Window Switcher profile and returns to the previous profile.",
+      "Icon": "imgs/actions/close",
+      "Controllers": ["Keypad"],
+      "VisibleInActionsList": false,
+      "States": [
+        {
+          "Image": "imgs/actions/close",
+          "TitleAlignment": "bottom",
+          "FontSize": 10
+        }
+      ]
+    },
     {
       "UUID": "com.koszy.window-switcher.slot",
       "Name": "Window Slot",
       "Tooltip": "Shows an open window's icon and focuses it when pressed.",
       "Icon": "imgs/actions/slot",
       "Controllers": ["Keypad"],
+      "VisibleInActionsList": false,
       "States": [
         {
           "Image": "imgs/actions/slot",
           "TitleAlignment": "bottom",
-          "FontSize": "10"
+          "FontSize": 10
         }
       ]
     },
@@ -43,11 +82,12 @@
       "Tooltip": "Cycle which monitor's windows are shown (All, Mon 1, Mon 2, ...).",
       "Icon": "imgs/actions/monitor",
       "Controllers": ["Keypad"],
+      "VisibleInActionsList": false,
       "States": [
         {
           "Image": "imgs/actions/monitor",
           "TitleAlignment": "middle",
-          "FontSize": "12"
+          "FontSize": 12
         }
       ]
     },
@@ -57,11 +97,12 @@
       "Tooltip": "Immediately refresh the list of open windows and icons.",
       "Icon": "imgs/actions/refresh",
       "Controllers": ["Keypad"],
+      "VisibleInActionsList": false,
       "States": [
         {
           "Image": "imgs/actions/refresh",
           "TitleAlignment": "bottom",
-          "FontSize": "10"
+          "FontSize": 10
         }
       ]
     }
