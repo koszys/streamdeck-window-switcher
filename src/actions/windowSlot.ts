@@ -89,8 +89,6 @@ export class WindowSlotAction extends SingletonAction<SlotSettings> {
     if (ok) {
       if (windowManager.getAutoClose()) {
         await streamDeck.profiles.switchToProfile(ev.action.device.id);
-      } else {
-        await ev.action.showOk();
       }
     } else {
       await ev.action.showAlert();

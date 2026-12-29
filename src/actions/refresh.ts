@@ -12,8 +12,7 @@ export class RefreshAction extends SingletonAction {
     await ev.action.setTitle("Refresh");
   }
 
-  public override async onKeyDown(ev: KeyDownEvent): Promise<void> {
+  public override async onKeyDown(_ev: KeyDownEvent): Promise<void> {
     await windowManager.refresh();
-    await ev.action.showOk();
   }
 }
