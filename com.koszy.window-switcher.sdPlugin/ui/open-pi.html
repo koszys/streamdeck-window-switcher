@@ -124,7 +124,8 @@
       sortEl.value = settings.sortOrder || "opened";
       autoCloseEl.checked = !!settings.autoClose;
       splitEl.checked = !!settings.splitByMonitor;
-      dividerModeEl.value = settings.dividerMode || "none";
+      dividerModeEl.value = settings.splitByMonitor ? (settings.dividerMode || "2col") : "none";
+      dividerModeEl.disabled = !settings.splitByMonitor;
     }
 
     function saveSettings() {
@@ -133,7 +134,7 @@
         sortOrder: sortEl.value || "opened",
         autoClose: !!autoCloseEl.checked,
         splitByMonitor: !!splitEl.checked,
-        dividerMode: dividerModeEl.value || "none"
+        dividerMode: splitEl.checked ? (dividerModeEl.value || "none") : "none"
       };
       if (websocket && websocket.readyState === 1) {
         websocket.send(JSON.stringify({
@@ -151,10 +152,18 @@
       autoCloseEl.checked = !autoCloseEl.checked;
       saveSettings();
     });
-    splitEl.addEventListener("change", saveSettings);
+    splitEl.addEventListener("change", () => {
+      if (splitEl.checked && dividerModeEl.value === "none") {
+        dividerModeEl.value = "2col";
+      } else if (!splitEl.checked) {
+        dividerModeEl.value = "none";
+      }
+      dividerModeEl.disabled = !splitEl.checked;
+      saveSettings();
+    });
     splitLabel.addEventListener("click", () => {
       splitEl.checked = !splitEl.checked;
-      saveSettings();
+      splitEl.dispatchEvent(new Event("change"));
     });
     dividerModeEl.addEventListener("change", saveSettings);
 
