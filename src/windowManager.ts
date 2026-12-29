@@ -45,6 +45,8 @@ class WindowManager {
   private selectedMonitor: number = 0; // 0 = All monitors, 1..N = specific monitor
   private sortOrder: SortOrder = "opened";
   private autoClose: boolean = false;
+  private splitByMonitor: boolean = false;
+  private splitDivider: boolean = false;
   // Tracks first-seen order so newly opened windows always go to the end in "opened" mode
   private seenOrder = new Map<number, number>();
   private nextSeenId = 1;
@@ -85,6 +87,29 @@ class WindowManager {
 
   public getAutoClose(): boolean {
     return this.autoClose;
+  }
+
+  public setSplitByMonitor(enabled: boolean): void {
+    this.splitByMonitor = enabled;
+    this.emitChange();
+  }
+
+  public getSplitByMonitor(): boolean {
+    return this.splitByMonitor;
+  }
+
+  public setSplitDivider(enabled: boolean): void {
+    this.splitDivider = enabled;
+    this.emitChange();
+  }
+
+  public getSplitDivider(): boolean {
+    return this.splitDivider;
+  }
+
+  public getWindowForMonitorSlot(monitor: number, slotIndex: number): OpenWindow | undefined {
+    const list = this.windows.filter((w) => w.monitor === monitor);
+    return list[slotIndex];
   }
 
   public cycleMonitor(): number {

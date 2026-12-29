@@ -12,6 +12,8 @@ type OpenSettings = JsonObject & {
   defaultMonitor?: number;
   sortOrder?: SortOrder;
   autoClose?: boolean;
+  splitByMonitor?: boolean;
+  splitDivider?: boolean;
 };
 
 @action({ UUID: "com.koszy.window-switcher.open" })
@@ -25,6 +27,12 @@ export class OpenSwitcherAction extends SingletonAction<OpenSettings> {
     }
     if (typeof settings.autoClose === "boolean") {
       windowManager.setAutoClose(settings.autoClose);
+    }
+    if (typeof settings.splitByMonitor === "boolean") {
+      windowManager.setSplitByMonitor(settings.splitByMonitor);
+    }
+    if (typeof settings.splitDivider === "boolean") {
+      windowManager.setSplitDivider(settings.splitDivider);
     }
   }
 

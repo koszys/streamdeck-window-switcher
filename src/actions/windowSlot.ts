@@ -53,15 +53,57 @@ function feedbackSvg(kind: "ok" | "alert"): string {
   return `data:image/svg+xml;charset=utf8,${encodeURIComponent(svg)}`;
 }
 
+function dividerSvg(): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72">
+    <rect width="72" height="72" fill="#09090b"/>
+    <line x1="36" y1="6" x2="36" y2="66" stroke="#27272a" stroke-width="4" stroke-linecap="round"/>
+  </svg>`;
+  return `data:image/svg+xml;charset=utf8,${encodeURIComponent(svg)}`;
+}
+
 @action({ UUID: "com.koszy.window-switcher.slot" })
 export class WindowSlotAction extends SingletonAction<SlotSettings> {
-  private activeActions = new Map<string, { slotIndex: number; action: WillAppearEvent<SlotSettings>["action"] }>();
+  private activeActions = new Map<
+    string,
+    { slotIndex: number; col?: number; row?: number; action: WillAppearEvent<SlotSettings>["action"] }
+  >();
 
   constructor() {
     super();
     windowManager.onChange(() => {
       void this.updateAll();
     });
+  }
+
+  private isDividerCell(col?: number): boolean {
+    return (
+      windowManager.getSplitByMonitor() &&
+      windowManager.getSplitDivider() &&
+      (col === 3 || col === 4)
+    );
+  }
+
+  private getWindowForEntry(
+    slotIndex: number,
+    col?: number,
+    row?: number
+  ) {
+    if (windowManager.getSplitByMonitor() && typeof col === "number" && typeof row === "number") {
+      if (windowManager.getSplitDivider()) {
+        if (col < 3) {
+          return windowManager.getWindowForMonitorSlot(1, row * 3 + col);
+        }
+        if (col > 4) {
+          return windowManager.getWindowForMonitorSlot(2, row * 3 + (col - 5));
+        }
+        return undefined;
+      }
+      if (col < 4) {
+        return windowManager.getWindowForMonitorSlot(1, row * 4 + col);
+      }
+      return windowManager.getWindowForMonitorSlot(2, row * 4 + (col - 4));
+    }
+    return windowManager.getWindowAtSlot(slotIndex);
   }
 
   private getSlotIndex(settings: SlotSettings, actionObj: WillAppearEvent<SlotSettings>["action"]): number {
@@ -82,9 +124,12 @@ export class WindowSlotAction extends SingletonAction<SlotSettings> {
       typeof ev.payload.settings.slotIndex === "number"
         ? ev.payload.settings.slotIndex
         : this.activeActions.size;
+    const coords = "coordinates" in ev.payload ? ev.payload.coordinates : undefined;
+    const col = coords?.column;
+    const row = coords?.row;
 
-    this.activeActions.set(ev.action.id, { slotIndex, action: ev.action });
-    await this.renderAction(ev.action, slotIndex);
+    this.activeActions.set(ev.action.id, { slotIndex, col, row, action: ev.action });
+    await this.renderAction(ev.action, slotIndex, col, row);
   }
 
   public override onWillDisappear(ev: WillDisappearEvent<SlotSettings>): void {
@@ -94,21 +139,29 @@ export class WindowSlotAction extends SingletonAction<SlotSettings> {
   private async flashFeedback(
     act: WillAppearEvent<SlotSettings>["action"],
     slotIndex: number,
-    kind: "ok" | "alert"
+    kind: "ok" | "alert",
+    col?: number,
+    row?: number
   ): Promise<void> {
     await act.setImage(feedbackSvg(kind));
     setTimeout(() => {
-      void this.renderAction(act, slotIndex);
+      void this.renderAction(act, slotIndex, col, row);
     }, 500);
   }
 
   public override async onKeyDown(ev: KeyDownEvent<SlotSettings>): Promise<void> {
     const entry = this.activeActions.get(ev.action.id);
     const slotIndex = entry ? entry.slotIndex : this.getSlotIndex(ev.payload.settings, ev.action);
-    const win = windowManager.getWindowAtSlot(slotIndex);
+    const col = entry?.col;
+    const row = entry?.row;
+    if (this.isDividerCell(col)) {
+      return;
+    }
+
+    const win = this.getWindowForEntry(slotIndex, col, row);
 
     if (!win) {
-      await this.flashFeedback(ev.action, slotIndex, "alert");
+      await this.flashFeedback(ev.action, slotIndex, "alert", col, row);
       await windowManager.refresh();
       return;
     }
@@ -118,19 +171,27 @@ export class WindowSlotAction extends SingletonAction<SlotSettings> {
       if (windowManager.getAutoClose()) {
         await streamDeck.profiles.switchToProfile(ev.action.device.id);
       } else {
-        await this.flashFeedback(ev.action, slotIndex, "ok");
+        await this.flashFeedback(ev.action, slotIndex, "ok", col, row);
       }
     } else {
-      await this.flashFeedback(ev.action, slotIndex, "alert");
+      await this.flashFeedback(ev.action, slotIndex, "alert", col, row);
       await windowManager.refresh();
     }
   }
 
   private async renderAction(
     act: WillAppearEvent<SlotSettings>["action"],
-    slotIndex: number
+    slotIndex: number,
+    col?: number,
+    row?: number
   ): Promise<void> {
-    const win = windowManager.getWindowAtSlot(slotIndex);
+    if (this.isDividerCell(col)) {
+      await act.setImage(dividerSvg());
+      await act.setTitle("");
+      return;
+    }
+
+    const win = this.getWindowForEntry(slotIndex, col, row);
     if (!win) {
       await act.setImage(emptySvg());
       await act.setTitle("");
@@ -144,6 +205,6 @@ export class WindowSlotAction extends SingletonAction<SlotSettings> {
 
   public async updateAll(): Promise<void> {
     const entries = Array.from(this.activeActions.values());
-    await Promise.all(entries.map((e) => this.renderAction(e.action, e.slotIndex)));
+    await Promise.all(entries.map((e) => this.renderAction(e.action, e.slotIndex, e.col, e.row)));
   }
 }

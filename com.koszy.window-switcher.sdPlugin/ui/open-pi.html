@@ -81,6 +81,14 @@
     <input type="checkbox" id="autoClose" />
     <span style="cursor:pointer" id="autoCloseLabel">Close switcher after picking a window</span>
   </div>
+  <div class="checkbox-row">
+    <input type="checkbox" id="splitByMonitor" />
+    <span style="cursor:pointer" id="splitByMonitorLabel">Split grid down the middle (Mon 1 left | Mon 2 right)</span>
+  </div>
+  <div class="checkbox-row">
+    <input type="checkbox" id="splitDivider" />
+    <span style="cursor:pointer" id="splitDividerLabel">Add 2-column divider in the middle</span>
+  </div>
   <div class="hint">
     "Order Opened" keeps every window in a fixed slot so new windows appear at the end.
   </div>
@@ -91,25 +99,35 @@
     let settings = {
       defaultMonitor: 0,
       sortOrder: "opened",
-      autoClose: false
+      autoClose: false,
+      splitByMonitor: false,
+      splitDivider: false
     };
 
     const monitorEl = document.getElementById("defaultMonitor");
     const sortEl = document.getElementById("sortOrder");
     const autoCloseEl = document.getElementById("autoClose");
     const autoCloseLabel = document.getElementById("autoCloseLabel");
+    const splitEl = document.getElementById("splitByMonitor");
+    const splitLabel = document.getElementById("splitByMonitorLabel");
+    const dividerEl = document.getElementById("splitDivider");
+    const dividerLabel = document.getElementById("splitDividerLabel");
 
     function applyToUI() {
       monitorEl.value = String(settings.defaultMonitor ?? 0);
       sortEl.value = settings.sortOrder || "opened";
       autoCloseEl.checked = !!settings.autoClose;
+      splitEl.checked = !!settings.splitByMonitor;
+      dividerEl.checked = !!settings.splitDivider;
     }
 
     function saveSettings() {
       settings = {
         defaultMonitor: Number(monitorEl.value) || 0,
         sortOrder: sortEl.value || "opened",
-        autoClose: !!autoCloseEl.checked
+        autoClose: !!autoCloseEl.checked,
+        splitByMonitor: !!splitEl.checked,
+        splitDivider: !!dividerEl.checked
       };
       if (websocket && websocket.readyState === 1) {
         websocket.send(JSON.stringify({
@@ -125,6 +143,16 @@
     autoCloseEl.addEventListener("change", saveSettings);
     autoCloseLabel.addEventListener("click", () => {
       autoCloseEl.checked = !autoCloseEl.checked;
+      saveSettings();
+    });
+    splitEl.addEventListener("change", saveSettings);
+    splitLabel.addEventListener("click", () => {
+      splitEl.checked = !splitEl.checked;
+      saveSettings();
+    });
+    dividerEl.addEventListener("change", saveSettings);
+    dividerLabel.addEventListener("click", () => {
+      dividerEl.checked = !dividerEl.checked;
       saveSettings();
     });
 
