@@ -52,6 +52,25 @@ class WindowManager {
   private seenOrder = new Map<number, number>();
   private nextSeenId = 1;
   private listeners: Array<() => void> = [];
+  private visibleSlotCount = 0;
+  private pollTimer: NodeJS.Timeout | null = null;
+
+  public onSlotVisible(): void {
+    this.visibleSlotCount++;
+    if (this.visibleSlotCount === 1 && !this.pollTimer) {
+      this.pollTimer = setInterval(() => {
+        void this.refresh();
+      }, 3000);
+    }
+  }
+
+  public onSlotHidden(): void {
+    this.visibleSlotCount = Math.max(0, this.visibleSlotCount - 1);
+    if (this.visibleSlotCount === 0 && this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+  }
 
   public onChange(listener: () => void): void {
     this.listeners.push(listener);

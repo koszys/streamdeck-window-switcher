@@ -130,11 +130,14 @@ export class WindowSlotAction extends SingletonAction<SlotSettings> {
     const row = coords?.row;
 
     this.activeActions.set(ev.action.id, { slotIndex, col, row, action: ev.action });
+    windowManager.onSlotVisible();
     await this.renderAction(ev.action, slotIndex, col, row);
   }
 
   public override onWillDisappear(ev: WillDisappearEvent<SlotSettings>): void {
-    this.activeActions.delete(ev.action.id);
+    if (this.activeActions.delete(ev.action.id)) {
+      windowManager.onSlotHidden();
+    }
   }
 
   private async flashFeedback(
