@@ -36,6 +36,23 @@ function fallbackIconSvg(label: string): string {
   return `data:image/svg+xml;charset=utf8,${encodeURIComponent(svg)}`;
 }
 
+function feedbackSvg(kind: "ok" | "alert"): string {
+  if (kind === "ok") {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72">
+      <rect width="72" height="72" rx="12" fill="#14532d"/>
+      <polyline points="20,38 31,49 52,24" fill="none" stroke="#4ade80" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+    return `data:image/svg+xml;charset=utf8,${encodeURIComponent(svg)}`;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72">
+    <rect width="72" height="72" rx="12" fill="#7c2d12"/>
+    <polygon points="36,16 58,54 14,54" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linejoin="round"/>
+    <line x1="36" y1="30" x2="36" y2="42" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="36" cy="48" r="2.5" fill="#fbbf24"/>
+  </svg>`;
+  return `data:image/svg+xml;charset=utf8,${encodeURIComponent(svg)}`;
+}
+
 @action({ UUID: "com.koszy.window-switcher.slot" })
 export class WindowSlotAction extends SingletonAction<SlotSettings> {
   private activeActions = new Map<string, { slotIndex: number; action: WillAppearEvent<SlotSettings>["action"] }>();
@@ -74,13 +91,24 @@ export class WindowSlotAction extends SingletonAction<SlotSettings> {
     this.activeActions.delete(ev.action.id);
   }
 
+  private async flashFeedback(
+    act: WillAppearEvent<SlotSettings>["action"],
+    slotIndex: number,
+    kind: "ok" | "alert"
+  ): Promise<void> {
+    await act.setImage(feedbackSvg(kind));
+    setTimeout(() => {
+      void this.renderAction(act, slotIndex);
+    }, 500);
+  }
+
   public override async onKeyDown(ev: KeyDownEvent<SlotSettings>): Promise<void> {
     const entry = this.activeActions.get(ev.action.id);
     const slotIndex = entry ? entry.slotIndex : this.getSlotIndex(ev.payload.settings, ev.action);
     const win = windowManager.getWindowAtSlot(slotIndex);
 
     if (!win) {
-      await ev.action.showAlert();
+      await this.flashFeedback(ev.action, slotIndex, "alert");
       await windowManager.refresh();
       return;
     }
@@ -89,9 +117,11 @@ export class WindowSlotAction extends SingletonAction<SlotSettings> {
     if (ok) {
       if (windowManager.getAutoClose()) {
         await streamDeck.profiles.switchToProfile(ev.action.device.id);
+      } else {
+        await this.flashFeedback(ev.action, slotIndex, "ok");
       }
     } else {
-      await ev.action.showAlert();
+      await this.flashFeedback(ev.action, slotIndex, "alert");
       await windowManager.refresh();
     }
   }

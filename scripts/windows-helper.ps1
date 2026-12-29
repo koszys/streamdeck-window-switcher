@@ -48,6 +48,50 @@ public class WinApi {
     [DllImport("user32.dll")]
     public static extern bool SetForegroundWindow(IntPtr hWnd);
 
+    [DllImport("user32.dll")]
+    public static extern bool BringWindowToTop(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+
+    [DllImport("kernel32.dll")]
+    public static extern uint GetCurrentThreadId();
+
+    [DllImport("user32.dll")]
+    public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+
+    public static bool ForceForeground(IntPtr hWnd) {
+        if (IsIconic(hWnd)) {
+            ShowWindow(hWnd, SW_RESTORE);
+        }
+        IntPtr fg = GetForegroundWindow();
+        if (fg == hWnd) return true;
+
+        uint fgPid = 0;
+        uint fgThread = GetWindowThreadProcessId(fg, out fgPid);
+        uint curThread = GetCurrentThreadId();
+
+        bool attached = false;
+        if (fgThread != 0 && fgThread != curThread) {
+            attached = AttachThreadInput(curThread, fgThread, true);
+        }
+
+        // Brief ALT tap satisfies Windows' foreground lock check
+        keybd_event(0x12, 0, 0, UIntPtr.Zero);
+        keybd_event(0x12, 0, 2, UIntPtr.Zero);
+
+        BringWindowToTop(hWnd);
+        bool ok = SetForegroundWindow(hWnd);
+
+        if (attached) {
+            AttachThreadInput(curThread, fgThread, false);
+        }
+        return ok;
+    }
+
     [DllImport("dwmapi.dll")]
     public static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
 
@@ -128,10 +172,7 @@ if ($Mode -eq "focus") {
         exit 1
     }
     $ptr = [IntPtr]$Hwnd
-    if ([WinApi]::IsIconic($ptr)) {
-        [void][WinApi]::ShowWindow($ptr, [WinApi]::SW_RESTORE)
-    }
-    $ok = [WinApi]::SetForegroundWindow($ptr)
+    $ok = [WinApi]::ForceForeground($ptr)
     @{ ok = $ok } | ConvertTo-Json -Compress
     exit 0
 }
