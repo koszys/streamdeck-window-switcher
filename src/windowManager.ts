@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 const execFileAsync = promisify(execFile);
 
 export type SortOrder = "opened" | "name" | "recent";
+export type DividerMode = "none" | "2col" | "col2" | "col3" | "col4" | "col5";
 
 export interface OpenWindow {
   hwnd: number;
@@ -46,7 +47,7 @@ class WindowManager {
   private sortOrder: SortOrder = "opened";
   private autoClose: boolean = false;
   private splitByMonitor: boolean = false;
-  private splitDivider: boolean = false;
+  private dividerMode: DividerMode = "none";
   // Tracks first-seen order so newly opened windows always go to the end in "opened" mode
   private seenOrder = new Map<number, number>();
   private nextSeenId = 1;
@@ -98,13 +99,31 @@ class WindowManager {
     return this.splitByMonitor;
   }
 
-  public setSplitDivider(enabled: boolean): void {
-    this.splitDivider = enabled;
+  public setDividerMode(mode: DividerMode): void {
+    this.dividerMode = mode;
     this.emitChange();
   }
 
-  public getSplitDivider(): boolean {
-    return this.splitDivider;
+  public getDividerMode(): DividerMode {
+    return this.dividerMode;
+  }
+
+  public getDividerColumns(): number[] {
+    if (!this.splitByMonitor) return [];
+    switch (this.dividerMode) {
+      case "2col":
+        return [3, 4];
+      case "col2":
+        return [2];
+      case "col3":
+        return [3];
+      case "col4":
+        return [4];
+      case "col5":
+        return [5];
+      default:
+        return [];
+    }
   }
 
   public getWindowForMonitorSlot(monitor: number, slotIndex: number): OpenWindow | undefined {

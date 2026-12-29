@@ -83,11 +83,18 @@
   </div>
   <div class="checkbox-row">
     <input type="checkbox" id="splitByMonitor" />
-    <span style="cursor:pointer" id="splitByMonitorLabel">Split grid down the middle (Mon 1 left | Mon 2 right)</span>
+    <span style="cursor:pointer" id="splitByMonitorLabel">Split grid between Mon 1 (left) and Mon 2 (right)</span>
   </div>
-  <div class="checkbox-row">
-    <input type="checkbox" id="splitDivider" />
-    <span style="cursor:pointer" id="splitDividerLabel">Add 2-column divider in the middle</span>
+  <div class="row" style="margin-top:8px;">
+    <label for="dividerMode">Divider</label>
+    <select id="dividerMode">
+      <option value="none">None (4 | 4)</option>
+      <option value="2col">2-column center (3 | div | 3)</option>
+      <option value="col2">1-column on col 3 (2 | div | 5)</option>
+      <option value="col3">1-column on col 4 (3 | div | 4)</option>
+      <option value="col4">1-column on col 5 (4 | div | 3)</option>
+      <option value="col5">1-column on col 6 (5 | div | 2)</option>
+    </select>
   </div>
   <div class="hint">
     "Order Opened" keeps every window in a fixed slot so new windows appear at the end.
@@ -101,7 +108,7 @@
       sortOrder: "opened",
       autoClose: false,
       splitByMonitor: false,
-      splitDivider: false
+      dividerMode: "none"
     };
 
     const monitorEl = document.getElementById("defaultMonitor");
@@ -110,15 +117,14 @@
     const autoCloseLabel = document.getElementById("autoCloseLabel");
     const splitEl = document.getElementById("splitByMonitor");
     const splitLabel = document.getElementById("splitByMonitorLabel");
-    const dividerEl = document.getElementById("splitDivider");
-    const dividerLabel = document.getElementById("splitDividerLabel");
+    const dividerModeEl = document.getElementById("dividerMode");
 
     function applyToUI() {
       monitorEl.value = String(settings.defaultMonitor ?? 0);
       sortEl.value = settings.sortOrder || "opened";
       autoCloseEl.checked = !!settings.autoClose;
       splitEl.checked = !!settings.splitByMonitor;
-      dividerEl.checked = !!settings.splitDivider;
+      dividerModeEl.value = settings.dividerMode || "none";
     }
 
     function saveSettings() {
@@ -127,7 +133,7 @@
         sortOrder: sortEl.value || "opened",
         autoClose: !!autoCloseEl.checked,
         splitByMonitor: !!splitEl.checked,
-        splitDivider: !!dividerEl.checked
+        dividerMode: dividerModeEl.value || "none"
       };
       if (websocket && websocket.readyState === 1) {
         websocket.send(JSON.stringify({
@@ -150,11 +156,7 @@
       splitEl.checked = !splitEl.checked;
       saveSettings();
     });
-    dividerEl.addEventListener("change", saveSettings);
-    dividerLabel.addEventListener("click", () => {
-      dividerEl.checked = !dividerEl.checked;
-      saveSettings();
-    });
+    dividerModeEl.addEventListener("change", saveSettings);
 
     function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, inRegisterEvent, inInfo, inActionInfo) {
       uuid = inPropertyInspectorUUID;

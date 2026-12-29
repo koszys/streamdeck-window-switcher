@@ -6,14 +6,14 @@ import streamDeck, {
   WillAppearEvent,
   type JsonObject,
 } from "@elgato/streamdeck";
-import { windowManager, type SortOrder } from "../windowManager";
+import { windowManager, type DividerMode, type SortOrder } from "../windowManager";
 
 type OpenSettings = JsonObject & {
   defaultMonitor?: number;
   sortOrder?: SortOrder;
   autoClose?: boolean;
   splitByMonitor?: boolean;
-  splitDivider?: boolean;
+  dividerMode?: DividerMode;
 };
 
 @action({ UUID: "com.koszy.window-switcher.open" })
@@ -31,8 +31,9 @@ export class OpenSwitcherAction extends SingletonAction<OpenSettings> {
     if (typeof settings.splitByMonitor === "boolean") {
       windowManager.setSplitByMonitor(settings.splitByMonitor);
     }
-    if (typeof settings.splitDivider === "boolean") {
-      windowManager.setSplitDivider(settings.splitDivider);
+    const validModes: DividerMode[] = ["none", "2col", "col2", "col3", "col4", "col5"];
+    if (settings.dividerMode && validModes.includes(settings.dividerMode)) {
+      windowManager.setDividerMode(settings.dividerMode);
     }
   }
 

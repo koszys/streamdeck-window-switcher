@@ -76,11 +76,8 @@ export class WindowSlotAction extends SingletonAction<SlotSettings> {
   }
 
   private isDividerCell(col?: number): boolean {
-    return (
-      windowManager.getSplitByMonitor() &&
-      windowManager.getSplitDivider() &&
-      (col === 3 || col === 4)
-    );
+    if (typeof col !== "number") return false;
+    return windowManager.getDividerColumns().includes(col);
   }
 
   private getWindowForEntry(
@@ -89,14 +86,18 @@ export class WindowSlotAction extends SingletonAction<SlotSettings> {
     row?: number
   ) {
     if (windowManager.getSplitByMonitor() && typeof col === "number" && typeof row === "number") {
-      if (windowManager.getSplitDivider()) {
-        if (col < 3) {
-          return windowManager.getWindowForMonitorSlot(1, row * 3 + col);
-        }
-        if (col > 4) {
-          return windowManager.getWindowForMonitorSlot(2, row * 3 + (col - 5));
-        }
+      const divCols = windowManager.getDividerColumns();
+      if (divCols.includes(col)) {
         return undefined;
+      }
+      if (divCols.length > 0) {
+        const leftWidth = divCols[0];
+        const rightStart = divCols[divCols.length - 1] + 1;
+        const rightWidth = 8 - rightStart;
+        if (col < leftWidth) {
+          return windowManager.getWindowForMonitorSlot(1, row * leftWidth + col);
+        }
+        return windowManager.getWindowForMonitorSlot(2, row * rightWidth + (col - rightStart));
       }
       if (col < 4) {
         return windowManager.getWindowForMonitorSlot(1, row * 4 + col);
