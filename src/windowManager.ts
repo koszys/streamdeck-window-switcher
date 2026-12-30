@@ -7,6 +7,7 @@ const execFileAsync = promisify(execFile);
 
 export type SortOrder = "opened" | "name" | "recent";
 export type DividerMode = "none" | "2col" | "col2" | "col3" | "col4" | "col5";
+export type RefreshPreset = "eco" | "balanced" | "live";
 
 export interface OpenWindow {
   hwnd: number;
@@ -54,13 +55,40 @@ class WindowManager {
   private listeners: Array<() => void> = [];
   private visibleSlotCount = 0;
   private pollTimer: NodeJS.Timeout | null = null;
+  private refreshPreset: RefreshPreset = "balanced";
+
+  private getPollIntervalMs(): number {
+    if (this.refreshPreset === "eco") return 0;
+    if (this.refreshPreset === "live") return 2000;
+    return 5000;
+  }
+
+  private restartPollTimer(): void {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+    const ms = this.getPollIntervalMs();
+    if (this.visibleSlotCount > 0 && ms > 0) {
+      this.pollTimer = setInterval(() => {
+        void this.refresh();
+      }, ms);
+    }
+  }
+
+  public setRefreshPreset(preset: RefreshPreset): void {
+    this.refreshPreset = preset;
+    this.restartPollTimer();
+  }
+
+  public getRefreshPreset(): RefreshPreset {
+    return this.refreshPreset;
+  }
 
   public onSlotVisible(): void {
     this.visibleSlotCount++;
-    if (this.visibleSlotCount === 1 && !this.pollTimer) {
-      this.pollTimer = setInterval(() => {
-        void this.refresh();
-      }, 3000);
+    if (this.visibleSlotCount === 1) {
+      this.restartPollTimer();
     }
   }
 

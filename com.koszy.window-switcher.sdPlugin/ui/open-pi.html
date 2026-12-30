@@ -69,6 +69,14 @@
   </div>
 
   <div class="row">
+    <label for="refreshPreset">RAM / Refresh</label>
+    <select id="refreshPreset">
+      <option value="eco">Eco (no auto-poll, manual refresh)</option>
+      <option value="balanced">Balanced (5s while open)</option>
+      <option value="live">Live (2s while open)</option>
+    </select>
+  </div>
+  <div class="row">
     <label for="sortOrder">Sort Order</label>
     <select id="sortOrder">
       <option value="opened">Order Opened (fixed slots)</option>
@@ -106,12 +114,14 @@
     let settings = {
       defaultMonitor: 0,
       sortOrder: "opened",
+      refreshPreset: "balanced",
       autoClose: false,
       splitByMonitor: false,
       dividerMode: "none"
     };
 
     const monitorEl = document.getElementById("defaultMonitor");
+    const refreshEl = document.getElementById("refreshPreset");
     const sortEl = document.getElementById("sortOrder");
     const autoCloseEl = document.getElementById("autoClose");
     const autoCloseLabel = document.getElementById("autoCloseLabel");
@@ -121,6 +131,7 @@
 
     function applyToUI() {
       monitorEl.value = String(settings.defaultMonitor ?? 0);
+      refreshEl.value = settings.refreshPreset || "balanced";
       sortEl.value = settings.sortOrder || "opened";
       autoCloseEl.checked = !!settings.autoClose;
       splitEl.checked = !!settings.splitByMonitor;
@@ -131,6 +142,7 @@
     function saveSettings() {
       settings = {
         defaultMonitor: Number(monitorEl.value) || 0,
+        refreshPreset: refreshEl.value || "balanced",
         sortOrder: sortEl.value || "opened",
         autoClose: !!autoCloseEl.checked,
         splitByMonitor: !!splitEl.checked,
@@ -146,6 +158,7 @@
     }
 
     monitorEl.addEventListener("change", saveSettings);
+    refreshEl.addEventListener("change", saveSettings);
     sortEl.addEventListener("change", saveSettings);
     autoCloseEl.addEventListener("change", saveSettings);
     autoCloseLabel.addEventListener("click", () => {

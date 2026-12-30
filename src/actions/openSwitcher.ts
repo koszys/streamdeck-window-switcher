@@ -6,11 +6,12 @@ import streamDeck, {
   WillAppearEvent,
   type JsonObject,
 } from "@elgato/streamdeck";
-import { windowManager, type DividerMode, type SortOrder } from "../windowManager";
+import { windowManager, type DividerMode, type RefreshPreset, type SortOrder } from "../windowManager";
 
 type OpenSettings = JsonObject & {
   defaultMonitor?: number;
   sortOrder?: SortOrder;
+  refreshPreset?: RefreshPreset;
   autoClose?: boolean;
   splitByMonitor?: boolean;
   dividerMode?: DividerMode;
@@ -24,6 +25,9 @@ export class OpenSwitcherAction extends SingletonAction<OpenSettings> {
     }
     if (settings.sortOrder === "opened" || settings.sortOrder === "name" || settings.sortOrder === "recent") {
       windowManager.setSortOrder(settings.sortOrder);
+    }
+    if (settings.refreshPreset === "eco" || settings.refreshPreset === "balanced" || settings.refreshPreset === "live") {
+      windowManager.setRefreshPreset(settings.refreshPreset);
     }
     if (typeof settings.autoClose === "boolean") {
       windowManager.setAutoClose(settings.autoClose);
