@@ -52,7 +52,7 @@ export class OpenSwitcherAction extends SingletonAction<OpenSettings> {
 
   public override async onKeyDown(ev: KeyDownEvent<OpenSettings>): Promise<void> {
     this.applySettings(ev.payload.settings);
-    await windowManager.refresh();
     await streamDeck.profiles.switchToProfile(ev.action.device.id, "WindowSwitcher");
+    void windowManager.refresh();
   }
 }
